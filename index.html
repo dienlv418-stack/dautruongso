@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tin Học 5 - Đấu Trường Số</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        :root {
+            --primary: #6366f1;
+            --secondary: #06b6d4;
+            --bg-dark: #020617;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-dark);
+            color: white;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 450px;
+            min-height: 100vh;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .glow-bg {
+            position: fixed;
+            width: 350px; height: 350px;
+            filter: blur(120px);
+            z-index: -1;
+            opacity: 0.3;
+            border-radius: 50%;
+        }
+
+        .map-path {
+            position: absolute;
+            top: 40px; bottom: 40px;
+            left: 50%;
+            width: 4px;
+            background: linear-gradient(to bottom, rgba(99, 102, 241, 0.1), rgba(99, 102, 241, 0.5), rgba(6, 182, 212, 0.1));
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+
+        .level-node {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            display: flex;
+            margin-bottom: 3rem;
+        }
+
+        .level-node.left { justify-content: flex-start; padding-left: 10%; }
+        .level-node.right { justify-content: flex-end; padding-right: 10%; }
+        .level-node.center { justify-content: center; }
+
+        .level-circle {
+            width: 80px; height: 80px;
+            border-radius: 28px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(255,255,255,0.1);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .level-active .level-circle {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-color: rgba(255,255,255,0.4);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .level-node:hover .level-circle { transform: scale(1.15) rotate(5deg); }
+
+        .fade-up { animation: fadeUp 0.5s ease-out forwards; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-bar {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 2rem;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1.5px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+    </style>
+</head>
+<body>
+
+<div class="glow-bg bg-indigo-600 -top-20 -left-20"></div>
+<div class="glow-bg bg-cyan-500 -bottom-20 -right-20"></div>
+
+<div id="app" class="main-container">
+    
+    <!-- HEADER -->
+    <div id="main-header" class="flex justify-between items-center mb-10 px-2">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center shadow-xl">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <div>
+                <span class="block text-[10px] font-extrabold text-indigo-400 tracking-[0.25em] uppercase">Kết nối tri thức</span>
+                <span class="text-2xl font-black text-white uppercase tracking-tight">Tin Học 5</span>
+            </div>
+        </div>
+        <button onclick="toggleDevice()" class="w-11 h-11 rounded-xl glass flex items-center justify-center text-slate-400 hover:text-white transition-all">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+        </button>
+    </div>
+
+    <!-- MÀN HÌNH CHÍNH -->
+    <div id="screen-start" class="fade-up space-y-8">
+        <div class="text-center py-4">
+            <h2 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-200 to-white mb-2 italic uppercase tracking-tighter">Đấu trường số</h2>
+            <div class="h-1 w-20 bg-indigo-500 mx-auto rounded-full"></div>
+        </div>
+
+        <div class="space-y-4">
+            <button onclick="goMode('rookie')" class="w-full glass p-6 rounded-[2.5rem] flex items-center gap-6 group transition-all hover:scale-[1.02]">
+                <div class="w-16 h-16 rounded-[1.5rem] bg-emerald-500/10 text-emerald-400 flex items-center justify-center border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+                </div>
+                <div class="text-left">
+                    <div class="font-black text-white text-xl uppercase leading-tight">Tân Binh</div>
+                    <div class="text-xs text-slate-400 font-semibold uppercase mt-1">Nền tảng tri thức</div>
+                </div>
+                <div class="ml-auto text-slate-600 group-hover:text-emerald-400 transition-colors">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+            </button>
+
+            <button onclick="goMode('warrior')" class="w-full glass p-6 rounded-[2.5rem] flex items-center gap-6 group transition-all hover:scale-[1.02]">
+                <div class="w-16 h-16 rounded-[1.5rem] bg-orange-500/10 text-orange-400 flex items-center justify-center border border-orange-500/20 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div class="text-left">
+                    <div class="font-black text-white text-xl uppercase leading-tight">Chiến Binh</div>
+                    <div class="text-xs text-slate-400 font-semibold uppercase mt-1">Bản lĩnh công nghệ</div>
+                </div>
+                <div class="ml-auto text-slate-600 group-hover:text-orange-400 transition-colors">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+            </button>
+
+            <button onclick="goMode('legend')" class="w-full glass p-6 rounded-[2.5rem] flex items-center gap-6 group transition-all hover:scale-[1.02]">
+                <div class="w-16 h-16 rounded-[1.5rem] bg-purple-500/10 text-purple-400 flex items-center justify-center border border-purple-500/20 group-hover:bg-purple-500 group-hover:text-white transition-all duration-300">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                </div>
+                <div class="text-left">
+                    <div class="font-black text-white text-xl uppercase leading-tight">Huyền Thoại</div>
+                    <div class="text-xs text-slate-400 font-semibold uppercase mt-1">Đẳng cấp chuyên gia</div>
+                </div>
+                <div class="ml-auto text-slate-600 group-hover:text-purple-400 transition-colors">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH BẢN ĐỒ -->
+    <div id="screen-levels" class="hidden fade-up space-y-8 flex-1">
+        <div class="flex items-center justify-between">
+            <button onclick="switchScreen('screen-start')" class="w-12 h-12 glass rounded-2xl flex items-center justify-center text-indigo-400">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 id="level-title" class="text-xl font-black text-white tracking-[0.2em] uppercase"></h2>
+            <div class="w-12"></div>
+        </div>
+
+        <div class="relative py-10 px-4 flex-1">
+            <div class="map-path"></div>
+            <div id="map-container" class="relative"></div>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH QUIZ -->
+    <div id="screen-quiz" class="hidden fade-up h-full flex flex-col flex-1">
+        <div class="flex justify-between items-center mb-6">
+            <div class="glass px-4 py-2 rounded-xl">
+                <span class="text-[12px] font-black text-indigo-400 uppercase tracking-widest" id="q-lesson">BÀI 1</span>
+            </div>
+            <button onclick="confirmExit()" class="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-white transition-colors">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="status-bar mb-8">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v20M2 12h20"/></svg>
+                </div>
+                <span class="text-xl font-black text-white" id="score-val">0</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-right">
+                    <span class="block text-[10px] font-bold text-slate-500 uppercase">Tiến trình</span>
+                    <span class="text-xs font-black text-white" id="q-progress">1 / 16</span>
+                </div>
+                <div class="w-20 h-2 bg-white/5 rounded-full overflow-hidden">
+                    <div id="q-bar" class="h-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="q-content" class="flex-1">
+            <div class="mb-10 min-h-[100px]">
+                <h2 id="q-text" class="text-2xl font-bold leading-snug text-white/95"></h2>
+            </div>
+            <div id="q-options" class="space-y-4"></div>
+        </div>
+
+        <div id="q-feedback" class="hidden p-5 rounded-[2rem] text-center font-black text-base border mt-6 fade-up"></div>
+    </div>
+
+    <!-- MÀN HÌNH KẾT QUẢ -->
+    <div id="screen-result" class="hidden fade-up text-center py-10 flex flex-col justify-center flex-1">
+        <div class="relative w-40 h-40 mx-auto mb-8">
+            <div id="res-glow" class="absolute inset-0 bg-indigo-600/30 blur-3xl rounded-full transition-colors duration-500"></div>
+            <div class="relative w-full h-full glass rounded-[3.5rem] flex items-center justify-center border-2 border-indigo-500/30">
+                <span class="text-7xl" id="res-icon">🏆</span>
+            </div>
+        </div>
+        
+        <h2 class="text-4xl font-black text-white mb-2 uppercase tracking-tight" id="res-msg">HOÀN THÀNH</h2>
+        <p class="text-slate-400 font-bold text-sm uppercase tracking-widest mb-1" id="res-correct-count">16 / 16 CÂU ĐÚNG</p>
+        <p class="text-indigo-400 font-black text-3xl mb-10" id="res-score">160 ĐIỂM</p>
+        
+        <div class="space-y-4 px-4" id="res-actions">
+            <!-- Nút sẽ được render động bởi JS -->
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL XÁC NHẬN -->
+<div id="modal-exit" class="fixed inset-0 hidden bg-slate-950/95 backdrop-blur-xl z-[100] flex items-center justify-center p-8">
+    <div class="glass p-10 rounded-[3.5rem] w-full max-w-[360px] text-center border-2 border-white/5">
+        <div class="w-16 h-16 bg-red-500/10 text-red-500 rounded-2xl mx-auto flex items-center justify-center mb-6">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+        <h3 class="text-2xl font-black text-white mb-3 uppercase">Thoát ngay?</h3>
+        <p class="text-slate-400 text-sm leading-relaxed mb-10">Tất cả điểm số trong lượt này sẽ bị hủy bỏ.</p>
+        <div class="flex flex-col gap-3">
+            <button onclick="exitNow()" class="py-5 bg-red-500 text-white rounded-2xl font-black uppercase tracking-wider shadow-lg shadow-red-500/20">Xác nhận thoát</button>
+            <button onclick="closeExit()" class="py-4 glass text-white rounded-2xl font-bold uppercase text-xs tracking-widest">Tiếp tục học</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    function play(freq, type = 'sine', duration = 0.1) {
+        const osc = audio.createOscillator();
+        const g = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audio.currentTime);
+        g.gain.setValueAtTime(0.05, audio.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audio.currentTime + duration);
+        osc.connect(g); g.connect(audio.destination);
+        osc.start(); osc.stop(audio.currentTime + duration);
+    }
+
+    const icons = {
+        theory: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+        practice: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>',
+        test: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+        lock: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'
+    };
+
+    const questions = [
+        { b: 1, q: "Thông tin giúp con người đưa ra điều gì?", a: ["Quyết định", "Sức khỏe", "Tiền bạc", "Thời gian"], c: 0 },
+        { b: 2, q: "Cây thư mục giúp em quản lý tệp tin như thế nào?", a: ["Lộn xộn", "Dễ tìm kiếm", "Mất dữ liệu", "Hỏng máy"], c: 1 },
+        { b: 3, q: "Để tìm kiếm thông tin trên Internet, em dùng công cụ nào?", a: ["Máy tính hóa", "Máy tìm kiếm", "Máy in", "Máy quét"], c: 1 },
+        { b: 4, q: "Hành động nào tôn trọng bản quyền?", a: ["Copy bài bạn", "Ghi rõ nguồn", "Xóa tên tác giả", "Lấy ảnh không xin phép"], c: 1 },
+        { b: 5, q: "Nên tắt máy tính khi nào để tiết kiệm điện?", a: ["Đang làm việc", "Không sử dụng", "Đang tải bài", "Đang nghe nhạc"], c: 1 },
+        { b: 6, q: "Cộng tác qua mạng giúp mọi người?", a: ["Làm việc cùng nhau từ xa", "Giải trí", "Ngủ ngon", "Hỏng máy"], c: 0 },
+        { b: 7, q: "Trong Scratch, nhân vật mặc định là con gì?", a: ["Con Chó", "Con Mèo", "Con Chim", "Con Gấu"], c: 1 },
+        { b: 8, q: "Cấu trúc tuần tự là các lệnh thực hiện?", a: ["Lần lượt từ trên xuống", "Lộn xộn", "Ngẫu nhiên", "Chỉ một lệnh"], c: 0 },
+        { b: 9, q: "Vòng lặp giúp nhân vật thực hiện hành động?", a: ["Một lần", "Nhiều lần", "Nửa lần", "Không làm"], c: 1 },
+        { b: 10, q: "Khối lệnh rẽ nhánh bắt đầu bằng từ nào?", a: ["Nếu", "Lặp lại", "Đợi", "Nói"], c: 0 },
+        { b: 11, q: "Biến dùng để chứa giá trị có thể?", a: ["Thay đổi", "Cố định", "Biến mất", "Không dùng"], c: 0 },
+        { b: 12, q: "Trước khi làm dự án Scratch em nên?", a: ["Lên ý tưởng", "Tắt máy", "Đi chơi", "Xóa bài"], c: 0 },
+        { b: 13, q: "Lề trang văn bản thường có mấy loại?", a: ["2 lề", "4 lề", "1 lề", "6 lề"], c: 1 },
+        { b: 14, q: "Để chèn ảnh vào Word em vào thẻ nào?", a: ["Home", "Insert", "Layout", "View"], c: 1 },
+        { b: 15, q: "Màu sắc trang chiếu nên như thế nào?", a: ["Lòe loẹt", "Dễ nhìn, hài hòa", "Đen kịt", "Trùng màu nền"], c: 1 },
+        { b: 16, q: "Hiệu ứng chuyển trang giúp bài trình chiếu?", a: ["Chậm lại", "Sinh động hơn", "Hỏng tệp", "Nặng máy"], c: 1 }
+    ];
+
+    let currentMode = '';
+    let currentLevel = 0;
+    let currentQ = 0;
+    let score = 0;
+    let correctCount = 0;
+    let unlocked = { rookie: 1, warrior: 1, legend: 1 };
+    let quizList = [];
+    let isWaiting = false;
+
+    function toggleDevice() {
+        const card = document.querySelector('.main-container');
+        card.style.maxWidth = card.style.maxWidth === '100%' ? '450px' : '100%';
+        card.style.borderRadius = card.style.maxWidth === '100%' ? '0' : '2.5rem';
+    }
+
+    function switchScreen(id) {
+        ['screen-start', 'screen-levels', 'screen-quiz', 'screen-result'].forEach(s => {
+            document.getElementById(s).classList.add('hidden');
+        });
+        document.getElementById(id).classList.remove('hidden');
+        document.getElementById('main-header').style.display = (id === 'screen-start') ? 'flex' : 'none';
+    }
+
+    function goMode(mode) {
+        play(400);
+        currentMode = mode;
+        const names = { rookie: 'TÂN BINH', warrior: 'CHIẾN BINH', legend: 'HUYỀN THOẠI' };
+        document.getElementById('level-title').innerText = names[mode];
+        renderMap();
+        switchScreen('screen-levels');
+    }
+
+    function renderMap() {
+        const container = document.getElementById('map-container');
+        container.innerHTML = '';
+        const alignments = ['center', 'right', 'center', 'left', 'center', 'right'];
+        
+        for (let i = 1; i <= 6; i++) {
+            const active = i <= unlocked[currentMode];
+            const type = i % 3 === 1 ? 'theory' : (i % 3 === 2 ? 'practice' : 'test');
+            const node = document.createElement('div');
+            node.className = `level-node ${alignments[i-1]} ${active ? 'level-active' : 'opacity-40'}`;
+            node.innerHTML = `
+                <div class="flex flex-col items-center gap-3">
+                    <div class="level-circle cursor-pointer" onclick="${active ? `startQuiz(${i-1})` : ''}">
+                        <div class="glow-icon text-white">${active ? icons[type] : icons.lock}</div>
+                    </div>
+                    <div class="glass px-3 py-1 rounded-full border-none shadow-none">
+                        <span class="text-[9px] font-black tracking-widest text-slate-400 uppercase">Cấp ${i}</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(node);
+        }
+    }
+
+    function startQuiz(idx) {
+        play(600);
+        currentLevel = idx;
+        currentQ = 0; score = 0; correctCount = 0; isWaiting = false;
+        quizList = [...questions].sort(() => Math.random() - 0.5);
+        switchScreen('screen-quiz');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        isWaiting = false;
+        const q = quizList[currentQ];
+        document.getElementById('q-lesson').innerText = `BÀI ${q.b}`;
+        document.getElementById('q-progress').innerText = `${currentQ + 1} / 16`;
+        document.getElementById('score-val').innerText = score;
+        document.getElementById('q-bar').style.width = `${((currentQ + 1) / 16) * 100}%`;
+        document.getElementById('q-text').innerText = q.q;
+
+        const optGrid = document.getElementById('q-options');
+        optGrid.innerHTML = '';
+        const correctVal = q.a[q.c];
+        const shuffledOpts = [...q.a].sort(() => Math.random() - 0.5);
+
+        shuffledOpts.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = "option-btn w-full p-5 rounded-[1.8rem] text-left font-bold text-white/80 active:scale-95";
+            btn.innerText = opt;
+            btn.onclick = () => { if(!isWaiting) checkAns(opt === correctVal, btn, correctVal); };
+            optGrid.appendChild(btn);
+        });
+
+        document.getElementById('q-feedback').className = "hidden p-5 rounded-[2rem] text-center font-black text-base border mt-6 fade-up";
+    }
+
+    function checkAns(isCorrect, btn, correct) {
+        isWaiting = true;
+        const all = document.querySelectorAll('#q-options button');
+        all.forEach(b => {
+            b.disabled = true;
+            if(b.innerText === correct) {
+                b.className = "w-full p-5 rounded-[1.8rem] text-left font-black bg-emerald-500/20 border-2 border-emerald-500 text-emerald-400";
+            }
+        });
+
+        const fb = document.getElementById('q-feedback');
+        fb.classList.remove('hidden');
+
+        if(isCorrect) {
+            play(800, 'triangle', 0.2);
+            score += 10;
+            correctCount++;
+            fb.innerText = "TUYỆT VỜI! +10 ĐIỂM";
+            fb.className = "p-5 rounded-[2rem] text-center font-black text-base bg-emerald-500/10 border-emerald-500/20 text-emerald-400 mt-6 fade-up";
+        } else {
+            play(200, 'square', 0.3);
+            btn.className = "w-full p-5 rounded-[1.8rem] text-left font-black bg-red-500/20 border-2 border-red-500 text-red-400";
+            fb.innerText = "CHƯA CHÍNH XÁC!";
+            fb.className = "p-5 rounded-[2rem] text-center font-black text-base bg-red-500/10 border-red-500/20 text-red-400 mt-6 fade-up";
+        }
+
+        document.getElementById('score-val').innerText = score;
+        setTimeout(() => {
+            if(++currentQ < 16) showQuestion();
+            else showResult();
+        }, 1200);
+    }
+
+    function showResult() {
+        switchScreen('screen-result');
+        document.getElementById('res-score').innerText = `${score} ĐIỂM`;
+        document.getElementById('res-correct-count').innerText = `${correctCount} / 16 CÂU ĐÚNG`;
+        
+        const actions = document.getElementById('res-actions');
+        const resGlow = document.getElementById('res-glow');
+        actions.innerHTML = '';
+
+        if(correctCount >= 8) {
+            // THẮNG (>= 8 câu)
+            play(1000, 'sine', 0.5);
+            document.getElementById('res-icon').innerText = "🏆";
+            document.getElementById('res-msg').innerText = "XUẤT SẮC!";
+            resGlow.className = "absolute inset-0 bg-emerald-500/30 blur-3xl rounded-full";
+            
+            // Unlock level mới nếu là level hiện tại
+            if(currentLevel + 1 === unlocked[currentMode] && currentLevel < 5) {
+                unlocked[currentMode]++;
+            }
+
+            actions.innerHTML = `
+                <button onclick="goMode('${currentMode}')" class="w-full p-6 bg-gradient-to-r from-indigo-600 to-indigo-500 text-white rounded-[2.5rem] font-black text-xl shadow-2xl shadow-indigo-600/40 active:scale-95 transition-transform">TIẾP TỤC</button>
+                <button onclick="goMode('${currentMode}')" class="w-full p-5 glass text-slate-300 rounded-[2.5rem] font-bold active:scale-95 transition-transform uppercase tracking-widest text-xs">Bản đồ màn chơi</button>
+            `;
+        } else {
+            // THUA (< 8 câu)
+            play(200, 'square', 0.5);
+            document.getElementById('res-icon').innerText = "⚡";
+            document.getElementById('res-msg').innerText = "CỐ GẮNG LÊN!";
+            resGlow.className = "absolute inset-0 bg-red-500/30 blur-3xl rounded-full";
+
+            actions.innerHTML = `
+                <button onclick="startQuiz(${currentLevel})" class="w-full p-6 bg-gradient-to-r from-orange-600 to-orange-500 text-white rounded-[2.5rem] font-black text-xl shadow-2xl shadow-orange-600/40 active:scale-95 transition-transform uppercase">Thử lại ngay</button>
+                <button onclick="goMode('${currentMode}')" class="w-full p-5 glass text-slate-300 rounded-[2.5rem] font-bold active:scale-95 transition-transform uppercase tracking-widest text-xs">Quay về bản đồ</button>
+            `;
+        }
+    }
+
+    function confirmExit() { play(400); document.getElementById('modal-exit').classList.remove('hidden'); }
+    function closeExit() { document.getElementById('modal-exit').classList.add('hidden'); }
+    function exitNow() { closeExit(); switchScreen('screen-start'); }
+</script>
+</body>
+</html>
